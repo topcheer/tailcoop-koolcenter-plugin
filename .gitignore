@@ -1,0 +1,8 @@
+/dist/
+.DS_Store
+# What the KoolCenter builder (build.py) writes when it runs in this directory.
+/tailcoop.tar.gz
+/version
+/.plugin-build.lock
+# The builder itself is copied here from the root of koolshare/rogsoft; it is not part of this repository.
+/build.py
