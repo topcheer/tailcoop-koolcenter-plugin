@@ -98,10 +98,11 @@ builder above; its SHA-256 is in the release notes.
   page answers that the backend is busy until the next reboot. The script stops the CLI and what
   it started, and answers that the backend did not respond.
 - `install.sh` and `uninstall.sh` stop the daemon themselves - SIGTERM to the daemon named by
-  the pid file and to every daemon found by its command line, then a wait until it is gone -
-  and do not leave it to the client's `start.sh`: whether that script finds a daemon without a
-  pid file depends on the version of the client, and the uninstaller of the released 0.1.3
-  client leaves the daemon running when the pid file is stale.
+  the pid file and to every daemon found by its command line, then a wait until it is gone - and
+  do not leave it to the client's own scripts. Whether a client finds a daemon behind a stale pid
+  file depends on its version: the client of this release (0.1.4) does; with 0.1.3 its uninstaller
+  left the daemon running in that case. The scripts of the plugin work with a client of either
+  version.
 - `install.sh` installs the client with the client's own installer, which puts the program under
   `/jffs/tailcoop` and creates the boot hook. An upgrade restarts the service only when the
   running program differs from the one being installed (compared by content), then checks that

@@ -1,6 +1,6 @@
 {
     "module": "tailcoop",
-    "version": "0.1.3",
+    "version": "0.1.4",
     "title": "TailCoop",
     "description": "路由器VPN客户端：页面内登录、一键连接、切换出口、流量与套餐、激活码兑换",
     "author": "Junjun Zhang",
@@ -11,7 +11,7 @@
     "platforms": [
         "hnd"
     ],
-    "binary_url": "https://github.com/tailcoopdev/tailcoop-openwrt-client/releases/download/v0.1.3/tailcoop-0.1.3-bin.tar.gz",
-    "binary_sha256": "2db189be3abe72a68481215a4e342504c81aed336ebad7dfd63b9e75130178ed",
+    "binary_url": "https://github.com/tailcoopdev/tailcoop-openwrt-client/releases/download/v0.1.4/tailcoop-0.1.4-bin.tar.gz",
+    "binary_sha256": "2847bea33d5cea95fee1ccc31117295f7fc49b879822aa1840c2c89e0aac6a0d",
     "binary_name": "tailcoop-arm"
 }
