@@ -84,6 +84,11 @@ builder above; its SHA-256 is in the release notes.
 
 - The page never talks to the daemon itself. Every value goes through `/_api/`, which runs
   `/koolshare/scripts/tailcoop_status.sh` or `tailcoop_rpc.sh`, and these call `tailcoop rpc`.
+- The page follows the language of the firmware's interface: English when the firmware's
+  `preferred_lang` starts with `EN`, Chinese otherwise. The page's own texts are looked up in a
+  dictionary, and every call names the language, so the daemon words what it answers - the names
+  of the exits and the plans, events, errors - and the mail with the sign-in code in it; the two
+  scripts word their own failures (backend busy, no answer, program not installed) in it as well.
 - The software center's `httpdb` splices the script name and the parameters into one command
   line that `/bin/sh` executes, so an rpc argument travels as base64url and is decoded in
   `tailcoop_rpc.sh`. The commands are a whitelist. The reply is a JSON string with backslashes
@@ -100,7 +105,7 @@ builder above; its SHA-256 is in the release notes.
 - `install.sh` and `uninstall.sh` stop the daemon themselves - SIGTERM to the daemon named by
   the pid file and to every daemon found by its command line, then a wait until it is gone - and
   do not leave it to the client's own scripts. Whether a client finds a daemon behind a stale pid
-  file depends on its version: the client of this release (0.1.4) does; with 0.1.3 its uninstaller
+  file depends on its version: the client of this release (0.1.6) does; with 0.1.3 its uninstaller
   left the daemon running in that case. The scripts of the plugin work with a client of either
   version.
 - `install.sh` installs the client with the client's own installer, which puts the program under

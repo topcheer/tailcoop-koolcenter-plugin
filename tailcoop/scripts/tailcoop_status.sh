@@ -2,7 +2,8 @@
 # Copyright (C) 2026 Junjun Zhang <dev@tailcoop.uk>
 # SPDX-License-Identifier: Apache-2.0
 # TailCoop status: the software center page polls it, and it returns {status, console}.
-# Invoked by the router's /_api/: $1 is the request id; the result must be handed back in one HTTP reply.
+# Invoked by the router's /_api/: $1 is the request id and $2 (optional) the language of the page
+# ("en" / "zh-cn"); the result must be handed back in one HTTP reply.
 # It only reads the local daemon (no Internet access), so it is safe to poll often.
 # TAILCOOP_BIN / TAILCOOP_STATE_DIR point the script at another binary or state directory (the
 # local test bench makes use of them); they are not set on a router.
@@ -10,6 +11,25 @@ TC=${TAILCOOP_BIN:-/jffs/tailcoop/tailcoop}
 STATE=${TAILCOOP_STATE_DIR:-/jffs/tailcoop}
 DBUS=$(which dbus 2>/dev/null)
 [ -n "$DBUS" ] || DBUS=/usr/bin/dbus
+
+# The language of the page ($2): "en" or "zh-cn" is handed to the daemon inside the rpc argument and it
+# words its answer in it (the names of the exits, its errors); "en" also makes the failures reported
+# here English, so that an English page never shows one of them in Chinese.
+PAGE_LANG=$2
+case "$PAGE_LANG" in
+en)
+	BUSY='{"ok":false,"error":"The backend is busy, please try again shortly"}'
+	NOANSWER='{"ok":false,"error":"The backend did not answer and was stopped, please try again later"}'
+	CRASHED='{"ok":false,"error":"The backend could not run (possibly out of memory), please try again later"}'
+	NOTINSTALLED='{"ok":false,"error":"The program is not installed"}'
+	;;
+*)
+	BUSY='{"ok":false,"error":"后台正忙，请稍后再试"}'
+	NOANSWER='{"ok":false,"error":"后台程序没有响应，已中止，请稍后重试"}'
+	CRASHED='{"ok":false,"error":"后台程序没能运行（可能是内存不足），请稍后重试"}'
+	NOTINSTALLED='{"ok":false,"error":"程序未安装"}'
+	;;
+esac
 
 # The software center's httpdb wraps a reply as {"result": "%s"} verbatim, so what is handed
 # back must be "the content of a JSON string": backslashes and quotes are escaped first, and
@@ -88,20 +108,31 @@ ask() {
 		unlock
 		;;
 	2) run_limited "$LIMIT" "$@"; r=$? ;;
-	*) OUT='{"ok":false,"error":"后台正忙，请稍后再试"}'; return 0 ;;
+	*) OUT=$BUSY; return 0 ;;
 	esac
-	[ "$r" = 124 ] && OUT='{"ok":false,"error":"后台程序没有响应，已中止，请稍后重试"}'
+	[ "$r" = 124 ] && OUT=$NOANSWER
 	[ -n "$OUT" ] || OUT=$(tr -d '\n' <"$WORK/out" 2>/dev/null)
-	[ -n "$OUT" ] || OUT='{"ok":false,"error":"后台程序没能运行（可能是内存不足），请稍后重试"}'
+	[ -n "$OUT" ] || OUT=$CRASHED
 	rm -rf "$WORK"
 }
 
+# The rpc argument is the JSON text the CLI takes (the rpc proxy script decodes what the page sends it
+# down to exactly this form before it hands it on). It carries the page's language only; without a
+# known language the daemon is asked as before.
+ARG=""
+case "$PAGE_LANG" in
+en | zh-cn) ARG="{\"lang\":\"$PAGE_LANG\"}" ;;
+esac
 S=""
 if [ -x "$TC" ]; then
-	ask "$TC" rpc status
+	if [ -n "$ARG" ]; then
+		ask "$TC" rpc status "$ARG"
+	else
+		ask "$TC" rpc status
+	fi
 	S=$OUT
 else
-	S='{"ok":false,"error":"程序未安装"}'
+	S=$NOTINSTALLED
 fi
 
 # The software center's "enabled" mark: while the tunnel is on (connected, or set to connect at

@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <meta HTTP-EQUIV="Pragma" CONTENT="no-cache"/>
 <meta HTTP-EQUIV="Expires" CONTENT="-1"/>
-<title>软件中心 - TailCoop</title>
+<title data-tc="软件中心 - TailCoop">软件中心 - TailCoop</title>
 <link rel="stylesheet" type="text/css" href="index_style.css"/>
 <link rel="stylesheet" type="text/css" href="form_style.css"/>
 <link rel="stylesheet" type="text/css" href="/res/softcenter.css">
@@ -142,6 +142,205 @@
 <script>
 var tailcoopPage = (function () {
 	var $j = jQuery; // no noConflict(): the firmware's own scripts keep using the global $
+	// The page's language is the firmware's interface language (NVRAM preferred_lang: EN, CN, TW, ...): a value
+	// that starts with EN makes the page English, anything else - a template tag left as it is included - keeps
+	// Chinese. Every text of the page itself goes through tr(); what the daemon answers (events, self-check, exit
+	// and plan names, errors) is worded by the daemon in the language every rpc names (rpcLang), and the sign-in
+	// e-mail follows that language too.
+	var pageLang = '<% nvram_get("preferred_lang"); %>';
+	var english = /^\s*en/i.test(String(pageLang || ''));
+	var rpcLang = english ? 'en' : 'zh-cn'; // what LuCI names the same languages
+	// EN: the English of each Chinese text the page is written in (the key is the Chinese itself).
+	var EN = {
+		'软件中心': 'Software Center',
+		'尚未握手': 'No handshake yet',
+		' 秒前': 's ago',
+		' 分钟前': ' min ago',
+		' 小时前': ' h ago',
+		'（账号服务没有给出条款链接）': '(the account service sent no links to the terms)',
+		'免费档': 'Free tier',
+		' · 流量额度较小，购买或兑换激活码后升级': ' · a small data allowance; buy a plan or redeem an activation code to upgrade',
+		' · 有效至 ': ' · valid until ',
+		'支付宝': 'Alipay',
+		'微信支付': 'WeChat Pay',
+		'支付方式：': 'Payment methods: ',
+		'软件中心接口返回 HTTP ': 'The software center API answered HTTP ',
+		'软件中心接口错误：': 'The software center API failed: ',
+		'接口返回内容无法解析：': 'What the API answered could not be parsed: ',
+		'软件中心接口返回错误码 ': 'The software center API answered with error code ',
+		'读取状态失败': 'Could not read the status',
+		'读取状态失败：': 'Could not read the status: ',
+		'，稍后自动重试': '; it is tried again shortly',
+		'无法连接软件中心接口': 'Cannot reach the software center API',
+		'无法读取状态：': 'Cannot read the status: ',
+		'重试': 'Retry',
+		'服务未运行': 'Service not running',
+		'后台服务没有运行': 'The background service is not running',
+		'点一下启动；如果反复失败，请看下方「诊断」里的最近事件与原始日志。': 'Click to start it; if it keeps failing, see Recent events and the raw log under Diagnostics below.',
+		'启动服务': 'Start service',
+		'路由器上的 VPN 出口：全家设备共用，按出口切换，流量一目了然。': 'The VPN exit on your router: every device at home shares it, exits switch with a click, and the usage is plain to see.',
+		'账号下还没有可用出口，请点「刷新」重新读取，或联系客服。': 'This account has no exit yet. Click "Refresh" to read the list again, or contact support.',
+		'下载': 'Download',
+		'上传': 'Upload',
+		'连接': 'Connect',
+		'打开控制台 ↗': 'Open console ↗',
+		'出口节点': 'Switch exit',
+		'刷新': 'Refresh',
+		'流量': 'Usage',
+		'读取中…': 'Loading…',
+		'登录 TailCoop': 'Sign in to TailCoop',
+		'邮箱验证码': 'Email code',
+		'母鸡账号': 'Account device code',
+		'令牌': 'Token',
+		'我已阅读并同意': 'I have read and agree to',
+		'输入邮箱接收 6 位验证码（10 分钟有效）。首次登录的邮箱自动注册。': 'Enter your email address to receive a 6-digit code (valid for 10 minutes). New addresses are registered on first sign-in.',
+		'邮箱': 'Email',
+		'邮箱地址': 'Email address',
+		'发送验证码': 'Send code',
+		'验证码': 'Code',
+		'6 位验证码': '6-digit code',
+		'登录并激活': 'Sign in and activate',
+		'在任意设备的浏览器打开链接，用母鸡账号登录后回到此页。': 'Open the link in a browser on any device, sign in with your account, then come back to this page.',
+		'设备码登录': 'Device code sign-in',
+		'开始登录': 'Start sign-in',
+		'备用：粘贴账号令牌（g_…）与订单号激活。': 'Fallback: paste an account token (g_…) and an order number to activate.',
+		'g_… 账号令牌': 'g_… account token',
+		'订单': 'Order',
+		'订单号（可留空 = 免费档）': 'Order number (leave empty for the free tier)',
+		'激活': 'Activate',
+		'套餐与激活码': 'Plans and activation codes',
+		'当前套餐': 'Current plan',
+		'套餐目录': 'Plan catalogue',
+		'购买': 'Purchase',
+		'获取购买方式…': 'Fetching purchase options…',
+		'激活码': 'Activation code',
+		'激活码（Telegram 购买后收到）': 'Activation code (sent after the Telegram purchase)',
+		'兑换': 'Redeem',
+		'账号': 'Account',
+		'设备': 'Device',
+		'版本': 'Version',
+		'退出登录': 'Log out',
+		'退出会清除本机的登录凭据并断开隧道。': 'Logging out erases the credentials kept on this router and disconnects the tunnel.',
+		'诊断': 'Diagnostics',
+		'重新检查': 'Check again',
+		'验证码已发送至 ': 'Code sent to ',
+		'，请查收邮件': '. Please check your inbox.',
+		'已连接': 'Connected',
+		'端点 ': 'Endpoint ',
+		'握手 ': 'Handshake ',
+		'混淆 ': 'Obfuscation: ',
+		'开': 'On',
+		'关': 'Off',
+		'自 ': 'Since ',
+		'连接中…': 'Connecting…',
+		'正在连接 ': 'Connecting to ',
+		'正在连接…': 'Connecting…',
+		'最近错误：': 'Last error: ',
+		'等待首个握手…': 'Waiting for the first handshake…',
+		'连接失败': 'Connect failed',
+		'未连接': 'Not connected',
+		'出口：': 'Exit: ',
+		'选一个出口': 'Choose an exit',
+		'开机自连已开启，等待连接。': 'Auto-connect is on and waiting to connect.',
+		'点「连接」建立隧道。': 'Click "Connect" to bring the tunnel up.',
+		'本次 ↓ ': 'This session ↓ ',
+		'断开': 'Disconnect',
+		'取消连接': 'Disconnect',
+		'开机自连：': 'Auto-connect: ',
+		'当前': 'Current',
+		'点其它节点立即切换。': 'Click another exit to switch to it at once.',
+		'点节点设为出口，再点「连接」。': 'Click an exit to make it the exit, then click "Connect".',
+		'用量读取失败：': 'Could not read the usage: ',
+		'未知错误': 'unknown error',
+		'本周期': 'This period',
+		'周期至': 'Period ends',
+		'各设备用量': 'Usage by device',
+		'最近 7 天': 'Last 7 days',
+		'周期': 'Period',
+		'合计': 'Total',
+		'套餐目录读取失败：': 'Could not read the plan catalogue: ',
+		'购买方式读取失败：': 'Could not read the purchase options: ',
+		'套餐': 'Plan',
+		'流量 / 周期': 'Data / period',
+		'价格': 'Price',
+		'暂无可购买的套餐': 'No plans available to purchase',
+		'去 Telegram 购买': 'Buy on Telegram',
+		'购买步骤': 'Purchase steps',
+		'购买入口暂未开放，请使用激活码。': 'Online purchase is not open yet, please use an activation code.',
+		'自检': 'Self-test',
+		'检查中…': 'Checking…',
+		'正常': 'OK',
+		'异常': 'Failed',
+		'结果': 'Result',
+		'检查项': 'Check',
+		'说明': 'Details',
+		'没有拿到自检结果。': 'No self-test result came back.',
+		'最近事件': 'Recent events',
+		'原始日志（守护进程的原样输出，未翻译）': 'Raw log (daemon output, not translated)',
+		'（共 ': ' (',
+		' 次）': ' times)',
+		'最近事件读取失败：': 'Could not read the recent events: ',
+		'（暂无事件）': '(no events yet)',
+		'（暂无日志）': '(no log entries yet)',
+		'检查于 ': 'Checked at ',
+		' 项异常': ' failed',
+		' · 全部正常': ' · all OK',
+		'请先勾选同意服务条款': 'Please tick the box to accept the terms of service',
+		' 秒后可重发': 's until you can resend',
+		'请输入邮箱地址': 'Please enter an email address',
+		'发送中…': 'Sending…',
+		'，': ', valid for ',
+		' 分钟内有效': ' minutes',
+		'请先发送验证码': 'Please request the code first',
+		'请输入邮件中的验证码': 'Please enter the code from the email',
+		'登录中…': 'Signing in…',
+		'登录成功': 'Signed in',
+		'请稍候…': 'Please wait…',
+		'等待完成登录…': 'Waiting for the sign-in to complete…',
+		'第一步': 'Step 1',
+		'点此在浏览器打开登录页（或复制到手机）': 'Open the sign-in page in a browser (or copy the link to your phone)',
+		'第二步': 'Step 2',
+		'输入验证码：': 'Enter this code: ',
+		'复制': 'Copy',
+		'状态': 'Status',
+		'已超时，请重新开始': 'Timed out, please start again',
+		'请输入令牌': 'Please enter the token',
+		'激活中…': 'Activating…',
+		'激活成功': 'Activated',
+		'请输入激活码': 'Please enter the activation code',
+		'兑换中…': 'Redeeming…',
+		'兑换成功：': 'Redeemed: ',
+		'（': ' (',
+		' 天）': ' days)',
+		'。': '. ',
+		'确定退出登录？设备凭据将被清除，隧道断开。': 'Log out? The device credentials are erased and the tunnel is disconnected.',
+		'退出中…': 'Logging out…',
+		'已退出登录': 'Logged out',
+		'退出失败：': 'Log out failed: ',
+		'验证码已复制': 'Code copied',
+		'请先登录 TailCoop 账号': 'Sign in to TailCoop first',
+		'出口列表已刷新': 'Exit list refreshed',
+		'启动中…': 'Starting…',
+		'正在断开…': 'Disconnecting…',
+		'正在切换…': 'Switching…',
+		'后台服务已启动': 'The background service started',
+		'操作失败': 'The action failed',
+		'出口已切换': 'Exit switched',
+		'已断开': 'Disconnected',
+		'软件中心 - TailCoop': 'Software Center - TailCoop',
+		'正在读取 TailCoop 状态…': 'Reading the TailCoop status…',
+		'TailCoop 路由器客户端': 'TailCoop router client',
+		'登录、连接、套餐与诊断都在本页完成；数据来自本机守护进程，状态每几秒自动刷新。': 'Sign in, connect, plans and diagnostics are all done on this page; the data comes from the daemon on this router and refreshes every few seconds.',
+	};
+	function tr(zh) {
+		return (english && EN[zh]) ? EN[zh] : zh;
+	}
+	// applyStaticTexts: the four texts written into the page's own HTML (the title, the first "reading" line,
+	// the footer); they carry data-tc="<Chinese>".
+	function applyStaticTexts() {
+		if (!english) { return; }
+		$j('[data-tc]').each(function () { $j(this).text(tr($j(this).attr('data-tc'))); });
+	}
 	var S = null; // last state read: {status: <rpc status>, console: <address of the web console, access key included>}
 	var U = null; // last usage read (rpc usage)
 	var P = null; // last plans and purchase info (rpc pay)
@@ -170,7 +369,7 @@ var tailcoopPage = (function () {
 	var PLAN = {}; // planId -> name (filled once rpc pay delivers the catalogue)
 
 	function menu_hook() {
-		tabtitle[tabtitle.length - 1] = new Array("", "软件中心", "TailCoop");
+		tabtitle[tabtitle.length - 1] = new Array("", tr('软件中心'), "TailCoop");
 		tablink[tablink.length - 1] = new Array("", "Module_Softcenter.asp", "Module_tailcoop.asp");
 	}
 	function set_skin() {
@@ -187,6 +386,7 @@ var tailcoopPage = (function () {
 	}
 	function init() {
 		try {
+			applyStaticTexts(); // the language of the texts written into the page's own HTML
 			set_skin(); // the skin first: it does not depend on the menu framework, while show_menu throws when the framework is broken
 			show_menu(menu_hook); // the firmware's menu and footer framework; its failure must not stop the data from loading
 		} catch (e) {
@@ -225,10 +425,10 @@ var tailcoopPage = (function () {
 		return fmtBytes(n) + '/s';
 	}
 	function ago(sec) {
-		if (sec == null || sec < 0) { return '尚未握手'; }
-		if (sec < 60) { return sec + ' 秒前'; }
-		if (sec < 3600) { return Math.floor(sec / 60) + ' 分钟前'; }
-		return Math.floor(sec / 3600) + ' 小时前';
+		if (sec == null || sec < 0) { return tr('尚未握手'); }
+		if (sec < 60) { return sec + tr(' 秒前'); }
+		if (sec < 3600) { return Math.floor(sec / 60) + tr(' 分钟前'); }
+		return Math.floor(sec / 3600) + tr(' 小时前');
 	}
 	function two(n) { return (n < 10 ? '0' : '') + n; }
 	function fmtTime(iso) {
@@ -279,7 +479,7 @@ var tailcoopPage = (function () {
 			if (i) { h.push('<span>/</span>'); }
 			h.push(link(ls[i].url, ls[i].label));
 		}
-		return h.join(' ') || '<span>（账号服务没有给出条款链接）</span>';
+		return h.join(' ') || '<span>' + tr('（账号服务没有给出条款链接）') + '</span>';
 	}
 	function copyText(text) {
 		var fallback = function () {
@@ -294,19 +494,19 @@ var tailcoopPage = (function () {
 		fallback();
 	}
 	function planName(id) {
-		return PLAN[id] || (id === 'free' ? '免费档' : id || '—');
+		return PLAN[id] || (id === 'free' ? tr('免费档') : id || '—');
 	}
 	function planLine(st) {
 		var id = st.planId || 'free';
-		if (id === 'free') { return planName(id) + ' · 流量额度较小，购买或兑换激活码后升级'; }
+		if (id === 'free') { return planName(id) + tr(' · 流量额度较小，购买或兑换激活码后升级'); }
 		var until = String(st.planUntil || '').slice(0, 10);
-		return planName(id) + (until ? ' · 有效至 ' + until : '');
+		return planName(id) + (until ? tr(' · 有效至 ') + until : '');
 	}
 	function payMethods(t) {
-		var names = { alipay: '支付宝', wechat: '微信支付', paypal: 'PayPal', usdt: 'USDT-TRC20', usdt_eth: 'USDT-ERC20' };
+		var names = { alipay: tr('支付宝'), wechat: tr('微信支付'), paypal: 'PayPal', usdt: 'USDT-TRC20', usdt_eth: 'USDT-ERC20' };
 		var ms = (t && t.methods) || [], out = [], i;
 		for (i = 0; i < ms.length; i++) { out.push(names[ms[i]] || ms[i]); }
-		return out.length ? '支付方式：' + out.join(' / ') : '';
+		return out.length ? tr('支付方式：') + out.join(' / ') : '';
 	}
 	// table: a table inside a card. align gives the alignment per column (l left, r right), for example "lrrr".
 	function table(head, rows, align) {
@@ -331,19 +531,19 @@ var tailcoopPage = (function () {
 				body: JSON.stringify({ id: id, method: method, params: params || [], fields: {} }),
 				signal: ctrl ? ctrl.signal : undefined
 			}).then(function (r) {
-				if (!r.ok) { throw new Error('软件中心接口返回 HTTP ' + r.status); }
+				if (!r.ok) { throw new Error(tr('软件中心接口返回 HTTP ') + r.status); }
 				return r.json();
 			}).then(function (j) {
 				clearTimeout(t);
 				if (j && j.error !== null && typeof j.error !== 'undefined') {
-					throw new Error('软件中心接口错误：' + JSON.stringify(j.error));
+					throw new Error(tr('软件中心接口错误：') + JSON.stringify(j.error));
 				}
 				var res = j ? j.result : null;
 				if (Object.prototype.toString.call(res) === '[object Array]') { res = res.length ? res[0] : null; }
 				if (typeof res === 'string') {
-					try { res = JSON.parse(res); } catch (e) { throw new Error('接口返回内容无法解析：' + res.slice(0, 80)); }
+					try { res = JSON.parse(res); } catch (e) { throw new Error(tr('接口返回内容无法解析：') + res.slice(0, 80)); }
 				}
-				if (typeof res === 'number' && res < 0) { throw new Error('软件中心接口返回错误码 ' + res); }
+				if (typeof res === 'number' && res < 0) { throw new Error(tr('软件中心接口返回错误码 ') + res); }
 				if (res === null || typeof res === 'undefined') { res = (j && j.status) ? j : {}; }
 				if (res && res.ok === false && res.error) { throw new Error(res.error); }
 				resolve(res);
@@ -360,7 +560,11 @@ var tailcoopPage = (function () {
 		return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 	}
 	function rpc(cmd, args, timeoutMs) {
-		return ks('tailcoop_rpc.sh', [cmd, b64(JSON.stringify(args || {}))], timeoutMs);
+		// Every command names the page's language twice: inside the arguments (the daemon words its answer
+		// in it) and as the script's last parameter (what the script says on its own behalf follows it).
+		var a = args || {};
+		a.lang = rpcLang;
+		return ks('tailcoop_rpc.sh', [cmd, b64(JSON.stringify(a)), rpcLang], timeoutMs);
 	}
 	function curStatus() { return (S && S.status) ? S.status : {}; }
 	function curCode() { var s = curStatus(); return s.regionCode || s.regionLabel || ''; }
@@ -399,9 +603,9 @@ var tailcoopPage = (function () {
 		var st = null;
 		var err = '';
 		try {
-			st = await ks('tailcoop_status.sh');
+			st = await ks('tailcoop_status.sh', [rpcLang]); // the status read names the page's language as well
 			if (st && st.status && st.status.ok === false) { // no state came back (the script queued for too long, the command did not run): this round read nothing
-				err = String(st.status.error || '读取状态失败');
+				err = String(st.status.error || tr('读取状态失败'));
 				st = null;
 			}
 		} catch (e) {
@@ -418,7 +622,7 @@ var tailcoopPage = (function () {
 				lastErr = '';
 			} else {
 				lastErr = err;
-				if (S) { toast('err', '读取状态失败：' + err + '，稍后自动重试'); }
+				if (S) { toast('err', tr('读取状态失败：') + err + tr('，稍后自动重试')); }
 			}
 			try {
 				render();
@@ -466,44 +670,44 @@ var tailcoopPage = (function () {
 		sig = next;
 		var html = '';
 		if (m === 'err') {
-			html = '<div class="tc-card"><div class="tc-h1">无法连接软件中心接口</div>' +
-				'<div class="tc-sub">无法读取状态：<span id="tc_err">' + esc(lastErr) + '</span></div>' +
-				'<div class="tc-bar"><button type="button" class="tc-btn pri" data-act="retry">重试</button></div></div>';
+			html = '<div class="tc-card"><div class="tc-h1">' + tr('无法连接软件中心接口') + '</div>' +
+				'<div class="tc-sub">' + tr('无法读取状态：') + '<span id="tc_err">' + esc(lastErr) + '</span></div>' +
+				'<div class="tc-bar"><button type="button" class="tc-btn pri" data-act="retry">' + tr('重试') + '</button></div></div>';
 		} else if (m === 'down') {
 			html = '<div class="tc-hero"><div class="tc-hero-l">' +
-				'<div class="tc-pill err"><i class="tc-dot"></i><span>服务未运行</span></div>' +
-				'<div class="tc-h1">后台服务没有运行</div>' +
-				'<div class="tc-sub">点一下启动；如果反复失败，请看下方「诊断」里的最近事件与原始日志。</div></div></div>' +
-				'<div class="tc-bar"><button type="button" class="tc-btn pri" data-act="start" id="tc_start">启动服务</button></div>';
+				'<div class="tc-pill err"><i class="tc-dot"></i><span>' + tr('服务未运行') + '</span></div>' +
+				'<div class="tc-h1">' + tr('后台服务没有运行') + '</div>' +
+				'<div class="tc-sub">' + tr('点一下启动；如果反复失败，请看下方「诊断」里的最近事件与原始日志。') + '</div></div></div>' +
+				'<div class="tc-bar"><button type="button" class="tc-btn pri" data-act="start" id="tc_start">' + tr('启动服务') + '</button></div>';
 		} else if (m === 'guest') {
 			html = '<div class="tc-hero"><div class="tc-brand">' +
 				'<img src="/res/icon-tailcoop.png" alt="TailCoop">' +
-				'<div><b>TailCoop VPN</b><div class="tc-sub">路由器上的 VPN 出口：全家设备共用，按出口切换，流量一目了然。</div></div></div></div>' +
+				'<div><b>TailCoop VPN</b><div class="tc-sub">' + tr('路由器上的 VPN 出口：全家设备共用，按出口切换，流量一目了然。') + '</div></div></div></div>' +
 				loginCard();
 		} else {
 			var tiles = '', rs = s.regions || [], k;
 			for (k = 0; k < rs.length; k++) {
 				tiles += '<button type="button" class="tc-tile" data-act="region" data-code="' + esc(rs[k].code) + '"><b>' + esc(rs[k].label || rs[k].code) + '</b><span>' + esc(rs[k].code) + '</span></button>';
 			}
-			if (!tiles) { tiles = '<span class="tc-sub">账号下还没有可用出口，请点「刷新」重新读取，或联系客服。</span>'; }
+			if (!tiles) { tiles = '<span class="tc-sub">' + tr('账号下还没有可用出口，请点「刷新」重新读取，或联系客服。') + '</span>'; }
 			html = '<div class="tc-hero">' +
 				'<div class="tc-hero-l"><div id="t_pill" class="tc-pill"><i class="tc-dot"></i><span id="t_pill_t">—</span></div>' +
 				'<div class="tc-h1" id="t_h1">—</div><div class="tc-sub" id="t_sub">&nbsp;</div></div>' +
 				'<div class="tc-hero-r"><div class="tc-rates">' +
-				'<div class="tc-rate tc-down"><span><i>↓</i> 下载</span><b id="t_rxr">—</b></div>' +
-				'<div class="tc-rate tc-up"><span><i>↑</i> 上传</span><b id="t_txr">—</b></div></div>' +
+				'<div class="tc-rate tc-down"><span><i>↓</i> ' + tr('下载') + '</span><b id="t_rxr">—</b></div>' +
+				'<div class="tc-rate tc-up"><span><i>↑</i> ' + tr('上传') + '</span><b id="t_txr">—</b></div></div>' +
 				'<div class="tc-sub" id="t_tot">&nbsp;</div></div></div>' +
 				'<div class="tc-bar">' +
-				'<button type="button" class="tc-btn pri" id="t_main" data-act="up">连接</button>' +
-				(S.console ? '<button type="button" class="tc-btn" data-act="console">打开控制台 ↗</button>' : '') +
+				'<button type="button" class="tc-btn pri" id="t_main" data-act="up">' + tr('连接') + '</button>' +
+				(S.console ? '<button type="button" class="tc-btn" data-act="console">' + tr('打开控制台 ↗') + '</button>' : '') +
 				'<span class="tc-spacer"></span><span class="tc-sub" id="t_auto"></span></div>' +
-				'<div class="tc-card"><h3>出口节点</h3><div class="tc-tiles">' + tiles + '</div>' +
+				'<div class="tc-card"><h3>' + tr('出口节点') + '</h3><div class="tc-tiles">' + tiles + '</div>' +
 				'<div class="tc-bar tight"><span class="tc-sub" id="t_tiles_hint"></span><span class="tc-spacer"></span>' +
-				'<button type="button" class="tc-btn" data-act="refreshexits" id="tc_exits">刷新</button></div></div>' +
-				'<div class="tc-card"><h3>流量</h3><div class="tc-usage">' +
-				'<div class="tc-usage-l" id="t_usage"><span class="tc-sub">读取中…</span></div>' +
+				'<button type="button" class="tc-btn" data-act="refreshexits" id="tc_exits">' + tr('刷新') + '</button></div></div>' +
+				'<div class="tc-card"><h3>' + tr('流量') + '</h3><div class="tc-usage">' +
+				'<div class="tc-usage-l" id="t_usage"><span class="tc-sub">' + tr('读取中…') + '</span></div>' +
 				'<div class="tc-usage-r" id="t_devices"></div></div><div id="t_history"></div>' +
-				'<div class="tc-bar tight"><span class="tc-spacer"></span><button type="button" class="tc-btn" data-act="usagerefresh" id="tc_usage">刷新</button></div></div>' +
+				'<div class="tc-bar tight"><span class="tc-spacer"></span><button type="button" class="tc-btn" data-act="usagerefresh" id="tc_usage">' + tr('刷新') + '</button></div></div>' +
 				plansCard() + accountCard();
 		}
 		html += diagCard();
@@ -516,63 +720,63 @@ var tailcoopPage = (function () {
 		return out.join(',');
 	}
 	function loginCard() {
-		return '<div class="tc-card"><h3>登录 TailCoop</h3>' +
+		return '<div class="tc-card"><h3>' + tr('登录 TailCoop') + '</h3>' +
 			'<div class="tc-tabs">' +
-			'<button type="button" class="tc-tab" data-act="tab" data-tab="email">邮箱验证码</button>' +
-			'<button type="button" class="tc-tab" data-act="tab" data-tab="device">母鸡账号</button>' +
-			'<button type="button" class="tc-tab" data-act="tab" data-tab="token">令牌</button></div>' +
+			'<button type="button" class="tc-tab" data-act="tab" data-tab="email">' + tr('邮箱验证码') + '</button>' +
+			'<button type="button" class="tc-tab" data-act="tab" data-tab="device">' + tr('母鸡账号') + '</button>' +
+			'<button type="button" class="tc-tab" data-act="tab" data-tab="token">' + tr('令牌') + '</button></div>' +
 			'<div id="tc_login">' + loginBody() + '</div>' +
-			'<div class="tc-terms"><label class="tc-check"><input type="checkbox" id="tc_accept"> 我已阅读并同意</label>' +
+			'<div class="tc-terms"><label class="tc-check"><input type="checkbox" id="tc_accept"> ' + tr('我已阅读并同意') + '</label>' +
 			'<span id="tc_legal">' + legalLinks() + '</span></div></div>';
 	}
 	function loginBody() {
 		if (tab === 'email') {
-			return '<div class="tc-sub tc-hint">输入邮箱接收 6 位验证码（10 分钟有效）。首次登录的邮箱自动注册。</div>' +
-				'<div class="tc-row"><div class="tc-row-l">邮箱</div><div class="tc-row-r">' +
-				'<input class="tc-in" id="tc_email" type="email" placeholder="邮箱地址" autocomplete="off" data-enter="send">' +
-				'<button type="button" class="tc-btn" data-act="send" id="tc_send">发送验证码</button></div></div>' +
-				'<div class="tc-row" id="tc_code_row" style="display:none"><div class="tc-row-l">验证码</div><div class="tc-row-r">' +
-				'<input class="tc-in tc-in-s" id="tc_code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位验证码" autocomplete="one-time-code" data-enter="login">' +
-				'<button type="button" class="tc-btn pri" data-act="login" id="tc_login_btn">登录并激活</button></div></div>' +
+			return '<div class="tc-sub tc-hint">' + tr('输入邮箱接收 6 位验证码（10 分钟有效）。首次登录的邮箱自动注册。') + '</div>' +
+				'<div class="tc-row"><div class="tc-row-l">' + tr('邮箱') + '</div><div class="tc-row-r">' +
+				'<input class="tc-in" id="tc_email" type="email" placeholder="' + tr('邮箱地址') + '" autocomplete="off" data-enter="send">' +
+				'<button type="button" class="tc-btn" data-act="send" id="tc_send">' + tr('发送验证码') + '</button></div></div>' +
+				'<div class="tc-row" id="tc_code_row" style="display:none"><div class="tc-row-l">' + tr('验证码') + '</div><div class="tc-row-r">' +
+				'<input class="tc-in tc-in-s" id="tc_code" type="text" inputmode="numeric" maxlength="6" placeholder="' + tr('6 位验证码') + '" autocomplete="one-time-code" data-enter="login">' +
+				'<button type="button" class="tc-btn pri" data-act="login" id="tc_login_btn">' + tr('登录并激活') + '</button></div></div>' +
 				'<div id="tc_login_msg"></div>';
 		}
 		if (tab === 'device') {
-			return '<div class="tc-sub tc-hint">在任意设备的浏览器打开链接，用母鸡账号登录后回到此页。</div>' +
-				'<div class="tc-row"><div class="tc-row-l">设备码登录</div><div class="tc-row-r">' +
-				'<button type="button" class="tc-btn pri" data-act="devstart" id="tc_devstart">开始登录</button></div></div>' +
+			return '<div class="tc-sub tc-hint">' + tr('在任意设备的浏览器打开链接，用母鸡账号登录后回到此页。') + '</div>' +
+				'<div class="tc-row"><div class="tc-row-l">' + tr('设备码登录') + '</div><div class="tc-row-r">' +
+				'<button type="button" class="tc-btn pri" data-act="devstart" id="tc_devstart">' + tr('开始登录') + '</button></div></div>' +
 				'<div id="tc_dev_info"></div><div id="tc_login_msg"></div>';
 		}
-		return '<div class="tc-sub tc-hint">备用：粘贴账号令牌（g_…）与订单号激活。</div>' +
-			'<div class="tc-row"><div class="tc-row-l">令牌</div><div class="tc-row-r">' +
-			'<input class="tc-in" id="tc_token" type="password" placeholder="g_… 账号令牌" autocomplete="off" data-enter="activate"></div></div>' +
-			'<div class="tc-row"><div class="tc-row-l">订单</div><div class="tc-row-r">' +
-			'<input class="tc-in" id="tc_order" type="text" placeholder="订单号（可留空 = 免费档）" autocomplete="off">' +
-			'<button type="button" class="tc-btn pri" data-act="activate" id="tc_activate">激活</button></div></div>' +
+		return '<div class="tc-sub tc-hint">' + tr('备用：粘贴账号令牌（g_…）与订单号激活。') + '</div>' +
+			'<div class="tc-row"><div class="tc-row-l">' + tr('令牌') + '</div><div class="tc-row-r">' +
+			'<input class="tc-in" id="tc_token" type="password" placeholder="' + tr('g_… 账号令牌') + '" autocomplete="off" data-enter="activate"></div></div>' +
+			'<div class="tc-row"><div class="tc-row-l">' + tr('订单') + '</div><div class="tc-row-r">' +
+			'<input class="tc-in" id="tc_order" type="text" placeholder="' + tr('订单号（可留空 = 免费档）') + '" autocomplete="off">' +
+			'<button type="button" class="tc-btn pri" data-act="activate" id="tc_activate">' + tr('激活') + '</button></div></div>' +
 			'<div id="tc_login_msg"></div>';
 	}
 	function plansCard() {
-		return '<div class="tc-card"><h3>套餐与激活码</h3>' +
-			'<div class="tc-row"><div class="tc-row-l">当前套餐</div><div class="tc-row-r" id="t_plan"><span class="tc-sub">读取中…</span></div></div>' +
-			'<div class="tc-row"><div class="tc-row-l">套餐目录</div><div class="tc-row-r" id="t_cat"><span class="tc-sub">读取中…</span></div></div>' +
-			'<div class="tc-row"><div class="tc-row-l">购买</div><div class="tc-row-r" id="t_buy"><span class="tc-sub">获取购买方式…</span></div></div>' +
+		return '<div class="tc-card"><h3>' + tr('套餐与激活码') + '</h3>' +
+			'<div class="tc-row"><div class="tc-row-l">' + tr('当前套餐') + '</div><div class="tc-row-r" id="t_plan"><span class="tc-sub">' + tr('读取中…') + '</span></div></div>' +
+			'<div class="tc-row"><div class="tc-row-l">' + tr('套餐目录') + '</div><div class="tc-row-r" id="t_cat"><span class="tc-sub">' + tr('读取中…') + '</span></div></div>' +
+			'<div class="tc-row"><div class="tc-row-l">' + tr('购买') + '</div><div class="tc-row-r" id="t_buy"><span class="tc-sub">' + tr('获取购买方式…') + '</span></div></div>' +
 			'<pre class="tc-pre" id="t_guide" style="display:none"></pre>' +
-			'<div class="tc-row"><div class="tc-row-l">激活码</div><div class="tc-row-r">' +
-			'<input class="tc-in" id="tc_redeem" type="text" placeholder="激活码（Telegram 购买后收到）" autocomplete="off" data-enter="redeem">' +
-			'<button type="button" class="tc-btn pri" data-act="redeem" id="tc_redeem_btn">兑换</button></div></div>' +
+			'<div class="tc-row"><div class="tc-row-l">' + tr('激活码') + '</div><div class="tc-row-r">' +
+			'<input class="tc-in" id="tc_redeem" type="text" placeholder="' + tr('激活码（Telegram 购买后收到）') + '" autocomplete="off" data-enter="redeem">' +
+			'<button type="button" class="tc-btn pri" data-act="redeem" id="tc_redeem_btn">' + tr('兑换') + '</button></div></div>' +
 			'<div id="t_plan_msg"></div></div>';
 	}
 	function accountCard() {
 		var s = curStatus();
-		return '<div class="tc-card"><h3>账号</h3><table class="tc-kv">' +
-			'<tr><td>账号</td><td>' + esc(s.label || s.deviceId || '—') + '</td></tr>' +
-			'<tr><td>设备</td><td>' + esc(s.deviceName || '') + ' <span class="tc-mono">' + esc(s.deviceId || '') + '</span></td></tr>' +
-			'<tr><td>版本</td><td>TailCoop ' + esc(s.version || '') + ' · ' + esc(s.platform || '') + '</td></tr>' +
-			'</table><div class="tc-bar"><button type="button" class="tc-btn stop" data-act="logout" id="tc_logout">退出登录</button>' +
-			'<span class="tc-sub">退出会清除本机的登录凭据并断开隧道。</span></div></div>';
+		return '<div class="tc-card"><h3>' + tr('账号') + '</h3><table class="tc-kv">' +
+			'<tr><td>' + tr('账号') + '</td><td>' + esc(s.label || s.deviceId || '—') + '</td></tr>' +
+			'<tr><td>' + tr('设备') + '</td><td>' + esc(s.deviceName || '') + ' <span class="tc-mono">' + esc(s.deviceId || '') + '</span></td></tr>' +
+			'<tr><td>' + tr('版本') + '</td><td>TailCoop ' + esc(s.version || '') + ' · ' + esc(s.platform || '') + '</td></tr>' +
+			'</table><div class="tc-bar"><button type="button" class="tc-btn stop" data-act="logout" id="tc_logout">' + tr('退出登录') + '</button>' +
+			'<span class="tc-sub">' + tr('退出会清除本机的登录凭据并断开隧道。') + '</span></div></div>';
 	}
 	function diagCard() {
-		return '<div class="tc-card"><h3>诊断</h3>' +
-			'<div class="tc-bar tight" style="margin-bottom:10px"><button type="button" class="tc-btn" data-act="recheck" id="tc_recheck">重新检查</button>' +
+		return '<div class="tc-card"><h3>' + tr('诊断') + '</h3>' +
+			'<div class="tc-bar tight" style="margin-bottom:10px"><button type="button" class="tc-btn" data-act="recheck" id="tc_recheck">' + tr('重新检查') + '</button>' +
 			'<span class="tc-sub" id="t_diag_at"></span></div><div id="t_diag"></div></div>';
 	}
 	// afterRender: after a full repaint restore the state other than input (tab, checkbox, countdown, device-code sign-in in progress) and fill in the data already read.
@@ -583,7 +787,7 @@ var tailcoopPage = (function () {
 		if (uiMode() === 'guest') {
 			if (tab === 'email' && emailSentTo) {
 				$j('#tc_code_row').show();
-				note('#tc_login_msg', 'ok', '验证码已发送至 ' + emailSentTo + '，请查收邮件');
+				note('#tc_login_msg', 'ok', tr('验证码已发送至 ') + emailSentTo + tr('，请查收邮件'));
 			}
 			if (tab === 'email' && resendLeft > 0) { resendTick(); }
 			if (tab === 'device' && device) { drawDevice(true); }
@@ -638,24 +842,24 @@ var tailcoopPage = (function () {
 		pill.attr('class', 'tc-pill');
 		if (st === 'connected') {
 			pill.addClass('ok');
-			$j('#t_pill_t').text('已连接');
-			$j('#t_h1').text(name || '已连接');
+			$j('#t_pill_t').text(tr('已连接'));
+			$j('#t_h1').text(name || tr('已连接'));
 			var parts = [];
-			if (t.candidate) { parts.push('端点 ' + t.candidate); }
-			parts.push('握手 ' + ago(t.handshakeAgeSec));
-			parts.push('混淆 ' + (t.obfs ? '开' : '关'));
-			if (t.since) { parts.push('自 ' + fmtTime(t.since)); }
+			if (t.candidate) { parts.push(tr('端点 ') + t.candidate); }
+			parts.push(tr('握手 ') + ago(t.handshakeAgeSec));
+			parts.push(tr('混淆 ') + (t.obfs ? tr('开') : tr('关')));
+			if (t.since) { parts.push(tr('自 ') + fmtTime(t.since)); }
 			$j('#t_sub').text(parts.join(' · '));
 		} else if (st === 'connecting') {
 			pill.addClass('warn');
-			$j('#t_pill_t').text('连接中…');
-			$j('#t_h1').text(name ? '正在连接 ' + name : '正在连接…');
-			$j('#t_sub').text(t.lastError ? '最近错误：' + t.lastError : '等待首个握手…');
+			$j('#t_pill_t').text(tr('连接中…'));
+			$j('#t_h1').text(name ? tr('正在连接 ') + name : tr('正在连接…'));
+			$j('#t_sub').text(t.lastError ? tr('最近错误：') + t.lastError : tr('等待首个握手…'));
 		} else {
 			if (t.lastError) { pill.addClass('err'); }
-			$j('#t_pill_t').text(t.lastError ? '连接失败' : '未连接');
-			$j('#t_h1').text(name ? '出口：' + name : '选一个出口');
-			$j('#t_sub').text(t.lastError ? '最近错误：' + t.lastError : (s.enabled ? '开机自连已开启，等待连接。' : '点「连接」建立隧道。'));
+			$j('#t_pill_t').text(t.lastError ? tr('连接失败') : tr('未连接'));
+			$j('#t_h1').text(name ? tr('出口：') + name : tr('选一个出口'));
+			$j('#t_sub').text(t.lastError ? tr('最近错误：') + t.lastError : (s.enabled ? tr('开机自连已开启，等待连接。') : tr('点「连接」建立隧道。')));
 		}
 
 		// live rates: bytes received and sent between two consecutive polls
@@ -673,27 +877,27 @@ var tailcoopPage = (function () {
 		if (st === 'connected') { prev.rx = t.rxBytes || 0; prev.tx = t.txBytes || 0; prev.at = now; }
 		$j('#t_rxr').text(st === 'connected' ? fmtRate(prev.down) : '—');
 		$j('#t_txr').text(st === 'connected' ? fmtRate(prev.up) : '—');
-		$j('#t_tot').text(st === 'connected' ? '本次 ↓ ' + fmtBytes(t.rxBytes) + ' · ↑ ' + fmtBytes(t.txBytes) : '');
+		$j('#t_tot').text(st === 'connected' ? tr('本次 ↓ ') + fmtBytes(t.rxBytes) + ' · ↑ ' + fmtBytes(t.txBytes) : '');
 
 		var main = $j('#t_main');
 		if (st === 'connected') {
-			main.attr('class', 'tc-btn stop').attr('data-act', 'down').text('断开');
+			main.attr('class', 'tc-btn stop').attr('data-act', 'down').text(tr('断开'));
 		} else if (st === 'connecting') {
-			main.attr('class', 'tc-btn').attr('data-act', 'down').text('取消连接');
+			main.attr('class', 'tc-btn').attr('data-act', 'down').text(tr('取消连接'));
 		} else {
-			main.attr('class', 'tc-btn pri').attr('data-act', 'up').text('连接');
+			main.attr('class', 'tc-btn pri').attr('data-act', 'up').text(tr('连接'));
 		}
 		if (!main.data('pending')) { main.prop('disabled', busy); }
-		$j('#t_auto').text('开机自连：' + (s.enabled ? '开' : '关'));
+		$j('#t_auto').text(tr('开机自连：') + (s.enabled ? tr('开') : tr('关')));
 		var cur = curCode();
 		$j('#tc_body .tc-tile').each(function () {
 			var isCur = $j(this).attr('data-code') === cur;
 			$j(this).toggleClass('cur', isCur);
 			$j(this).prop('disabled', busy);
-			if (isCur && !$j(this).find('em').length) { $j(this).append('<em>当前</em>'); }
+			if (isCur && !$j(this).find('em').length) { $j(this).append('<em>' + tr('当前') + '</em>'); }
 			if (!isCur) { $j(this).find('em').remove(); }
 		});
-		$j('#t_tiles_hint').text(st === 'connected' ? '点其它节点立即切换。' : '点节点设为出口，再点「连接」。');
+		$j('#t_tiles_hint').text(st === 'connected' ? tr('点其它节点立即切换。') : tr('点节点设为出口，再点「连接」。'));
 	}
 
 	/* ---------- usage and plans ---------- */
@@ -725,30 +929,30 @@ var tailcoopPage = (function () {
 	function paintUsage() {
 		var box = $j('#t_usage');
 		if (!box.length) { return; }
-		if (!U) { box.html('<span class="tc-sub">读取中…</span>'); return; }
+		if (!U) { box.html('<span class="tc-sub">' + tr('读取中…') + '</span>'); return; }
 		if (U.ok === false) {
-			box.html('<span class="tc-sub">用量读取失败：' + esc(U.error || '未知错误') + '</span>');
+			box.html('<span class="tc-sub">' + tr('用量读取失败：') + esc(U.error || tr('未知错误')) + '</span>');
 			$j('#t_devices, #t_history').html('');
 			return;
 		}
 		var pct = (U.quotaBytes > 0) ? Math.min(100, U.usedBytes / U.quotaBytes * 100) : 0;
 		var cls = pct >= 85 ? ' err' : (pct >= 60 ? ' warn' : '');
-		var h = '<div>本周期 <b style="font-size:16px">' + fmtBytes(U.usedBytes) + '</b>' +
+		var h = '<div>' + tr('本周期') + ' <b style="font-size:16px">' + fmtBytes(U.usedBytes) + '</b>' +
 			(U.quotaBytes > 0 ? ' / ' + fmtBytes(U.quotaBytes) : '') +
 			(U.quotaBytes > 0 ? '<span class="tc-sub" style="float:right">' + pct.toFixed(0) + '%</span>' : '') + '</div>';
 		if (U.quotaBytes > 0) { h += '<div class="tc-track"><div class="tc-fill' + cls + '" style="width:' + pct.toFixed(1) + '%"></div></div>'; }
-		if (U.cycleEnd) { h += '<div class="tc-sub">周期至 ' + esc(String(U.cycleEnd).replace('T', ' ').slice(0, 10)) + '</div>'; }
+		if (U.cycleEnd) { h += '<div class="tc-sub">' + tr('周期至') + ' ' + esc(String(U.cycleEnd).replace('T', ' ').slice(0, 10)) + '</div>'; }
 		box.html(h);
 		var devs = U.devices || [], d = '', i;
 		for (i = 0; i < devs.length; i++) {
-			d += '<tr><td>' + esc(devs[i].name || '设备') + '</td><td class="num">↓ ' + fmtBytes(devs[i].rxBytes) + '</td><td class="num">↑ ' + fmtBytes(devs[i].txBytes) + '</td></tr>';
+			d += '<tr><td>' + esc(devs[i].name || tr('设备')) + '</td><td class="num">↓ ' + fmtBytes(devs[i].rxBytes) + '</td><td class="num">↑ ' + fmtBytes(devs[i].txBytes) + '</td></tr>';
 		}
-		$j('#t_devices').html(d ? '<div class="tc-sub-h">各设备用量</div>' + table(['设备', '下载', '上传'], d, 'lrr') : '');
+		$j('#t_devices').html(d ? '<div class="tc-sub-h">' + tr('各设备用量') + '</div>' + table([tr('设备'), tr('下载'), tr('上传')], d, 'lrr') : '');
 		var hs = (U.history || []).slice(-7), r = '';
 		for (i = 0; i < hs.length; i++) {
 			r += '<tr><td>' + esc(hs[i].label) + '</td><td class="num">↓ ' + fmtBytes(hs[i].rxBytes) + '</td><td class="num">↑ ' + fmtBytes(hs[i].txBytes) + '</td><td class="num">' + fmtBytes(hs[i].totalBytes) + '</td></tr>';
 		}
-		$j('#t_history').html(r ? '<div class="tc-sub-h">最近 7 天</div>' + table(['周期', '下载', '上传', '合计'], r, 'lrrr') : '');
+		$j('#t_history').html(r ? '<div class="tc-sub-h">' + tr('最近 7 天') + '</div>' + table([tr('周期'), tr('下载'), tr('上传'), tr('合计')], r, 'lrrr') : '');
 	}
 	function paintPlans() {
 		if (!$j('#t_plan').length) { return; }
@@ -756,8 +960,8 @@ var tailcoopPage = (function () {
 		$j('#t_plan').text(planLine(curStatus()));
 		var cat = $j('#t_cat'), buy = $j('#t_buy');
 		if (P.error || P.ok === false) {
-			cat.html('<span class="tc-sub">套餐目录读取失败：' + esc(P.error || '未知错误') + '</span>');
-			buy.html('<span class="tc-sub">购买方式读取失败：' + esc(P.error || '未知错误') + '</span>');
+			cat.html('<span class="tc-sub">' + tr('套餐目录读取失败：') + esc(P.error || tr('未知错误')) + '</span>');
+			buy.html('<span class="tc-sub">' + tr('购买方式读取失败：') + esc(P.error || tr('未知错误')) + '</span>');
 			return;
 		}
 		if (P.plans && P.plans.length) {
@@ -766,15 +970,15 @@ var tailcoopPage = (function () {
 				var pl = P.plans[i];
 				r += '<tr><td><b>' + esc(pl.name || pl.planId) + '</b></td><td>' + esc((pl.quota || '') + (pl.period ? ' / ' + pl.period : '')) + '</td><td class="num">' + esc(pl.price || '') + '</td></tr>';
 			}
-			cat.html(table(['套餐', '流量 / 周期', '价格'], r, 'llr'));
+			cat.html(table([tr('套餐'), tr('流量 / 周期'), tr('价格')], r, 'llr'));
 		} else {
-			cat.html('<span class="tc-sub">' + esc(P.plansError || '暂无可购买的套餐') + '</span>');
+			cat.html('<span class="tc-sub">' + esc(P.plansError || tr('暂无可购买的套餐')) + '</span>');
 		}
 		var b = '';
 		if (safeURL(P.buyUrl)) {
-			b += link(P.buyUrl, '去 Telegram 购买') + '<button type="button" class="tc-btn" data-act="guide">购买步骤</button>';
+			b += link(P.buyUrl, tr('去 Telegram 购买')) + '<button type="button" class="tc-btn" data-act="guide">' + tr('购买步骤') + '</button>';
 		} else {
-			b += '<span class="tc-sub">购买入口暂未开放，请使用激活码。</span>';
+			b += '<span class="tc-sub">' + tr('购买入口暂未开放，请使用激活码。') + '</span>';
 		}
 		var methods = payMethods(P.telegram);
 		if (methods) { b += '<span class="tc-sub">' + esc(methods) + '</span>'; }
@@ -791,7 +995,7 @@ var tailcoopPage = (function () {
 		paintDiag();
 		var d = {};
 		try { d.checks = (await rpc('doctor', {}, 45000)).checks || []; }
-		catch (e) { d.checks = [{ name: '自检', ok: false, detail: e.message || String(e) }]; }
+		catch (e) { d.checks = [{ name: tr('自检'), ok: false, detail: e.message || String(e) }]; }
 		try { d.events = await rpc('events', {}, 30000); } catch (e) { d.events = { error: e.message || String(e) }; }
 		try { d.logs = await rpc('logs', { lines: 50 }, 30000); } catch (e) { d.logs = { lines: [] }; }
 		d.at = Date.now();
@@ -803,23 +1007,23 @@ var tailcoopPage = (function () {
 		var box = $j('#t_diag');
 		if (!box.length) { return; }
 		if (!D) { return; }
-		if (D.loading) { box.html('<span class="tc-sub"><span class="tc-spin"></span>检查中…</span>'); return; }
+		if (D.loading) { box.html('<span class="tc-sub"><span class="tc-spin"></span>' + tr('检查中…') + '</span>'); return; }
 		var r = '', cs = D.checks || [], i, bad = 0;
 		for (i = 0; i < cs.length; i++) {
 			if (!cs[i].ok) { bad++; }
-			r += '<tr><td class="tc-tagcell"><span class="tc-tag ' + (cs[i].ok ? 'ok' : 'bad') + '">' + (cs[i].ok ? '正常' : '异常') + '</span></td><td>' + esc(cs[i].name) + '</td><td>' + esc(cs[i].detail) + '</td></tr>';
+			r += '<tr><td class="tc-tagcell"><span class="tc-tag ' + (cs[i].ok ? 'ok' : 'bad') + '">' + (cs[i].ok ? tr('正常') : tr('异常')) + '</span></td><td>' + esc(cs[i].name) + '</td><td>' + esc(cs[i].detail) + '</td></tr>';
 		}
-		var h = r ? table(['结果', '检查项', '说明'], r, 'lll') : '<span class="tc-sub">没有拿到自检结果。</span>';
-		h += '<div class="tc-sub-h">最近事件</div><pre class="tc-pre" id="t_events"></pre>';
-		h += '<details class="tc-details"><summary>原始日志（守护进程的原样输出，未翻译）</summary><pre class="tc-pre" id="t_rawlog"></pre></details>';
+		var h = r ? table([tr('结果'), tr('检查项'), tr('说明')], r, 'lll') : '<span class="tc-sub">' + tr('没有拿到自检结果。') + '</span>';
+		h += '<div class="tc-sub-h">' + tr('最近事件') + '</div><pre class="tc-pre" id="t_events"></pre>';
+		h += '<details class="tc-details"><summary>' + tr('原始日志（守护进程的原样输出，未翻译）') + '</summary><pre class="tc-pre" id="t_rawlog"></pre></details>';
 		box.html(h);
 		var ev = D.events || {}, es = ev.events || [], lines = [];
 		for (i = 0; i < es.length; i++) {
-			lines.push((stamp(es[i].at) || '--:--') + '  ' + es[i].text + (es[i].again ? '（共 ' + (Number(es[i].again) + 1) + ' 次）' : ''));
+			lines.push((stamp(es[i].at) || '--:--') + '  ' + es[i].text + (es[i].again ? tr('（共 ') + (Number(es[i].again) + 1) + tr(' 次）') : ''));
 		}
-		$j('#t_events').text(ev.error ? '最近事件读取失败：' + ev.error : (lines.join('\n') || '（暂无事件）'));
-		$j('#t_rawlog').text(((D.logs && D.logs.lines) || []).join('\n') || '（暂无日志）');
-		$j('#t_diag_at').text('检查于 ' + stamp(D.at / 1000) + (bad ? ' · ' + bad + ' 项异常' : ' · 全部正常'));
+		$j('#t_events').text(ev.error ? tr('最近事件读取失败：') + ev.error : (lines.join('\n') || tr('（暂无事件）')));
+		$j('#t_rawlog').text(((D.logs && D.logs.lines) || []).join('\n') || tr('（暂无日志）'));
+		$j('#t_diag_at').text(tr('检查于 ') + stamp(D.at / 1000) + (bad ? ' · ' + bad + tr(' 项异常') : tr(' · 全部正常')));
 	}
 
 	/* ---------- sign-in (three methods, the same rpc as the LuCI page and the web console) ---------- */
@@ -831,13 +1035,13 @@ var tailcoopPage = (function () {
 		$j('#tc_login').html(loginBody());
 		if (tab === 'email' && emailSentTo) {
 			$j('#tc_code_row').show();
-			note('#tc_login_msg', 'ok', '验证码已发送至 ' + emailSentTo + '，请查收邮件');
+			note('#tc_login_msg', 'ok', tr('验证码已发送至 ') + emailSentTo + tr('，请查收邮件'));
 		}
 		if (tab === 'email' && resendLeft > 0) { resendTick(); }
 		if (tab === 'device' && device) { drawDevice(true); }
 	}
 	function loginMsg(kind, text) { note('#tc_login_msg', kind, text); }
-	function termsErr() { return accepted ? '' : '请先勾选同意服务条款'; }
+	function termsErr() { return accepted ? '' : tr('请先勾选同意服务条款'); }
 	function resetLogin() {
 		emailSentTo = '';
 		resendLeft = 0;
@@ -851,8 +1055,8 @@ var tailcoopPage = (function () {
 		var paintIt = function () {
 			var b = $j('#tc_send');
 			if (!b.length) { clearInterval(resendTimer); return; }
-			if (resendLeft <= 0) { clearInterval(resendTimer); b.prop('disabled', false).text('发送验证码'); return; }
-			b.prop('disabled', true).text(resendLeft + ' 秒后可重发');
+			if (resendLeft <= 0) { clearInterval(resendTimer); b.prop('disabled', false).text(tr('发送验证码')); return; }
+			b.prop('disabled', true).text(resendLeft + tr(' 秒后可重发'));
 			resendLeft--;
 		};
 		paintIt();
@@ -860,69 +1064,69 @@ var tailcoopPage = (function () {
 	}
 	async function sendCode() {
 		var email = String($j('#tc_email').val() || '').trim();
-		var err = termsErr() || (!email ? '请输入邮箱地址' : '');
+		var err = termsErr() || (!email ? tr('请输入邮箱地址') : '');
 		if (err) { loginMsg('err', err); return; }
-		setBusy('#tc_send', true, '发送中…');
+		setBusy('#tc_send', true, tr('发送中…'));
 		loginMsg('', '');
 		try {
 			var r = await rpc('login-email-request', { email: email, acceptTerms: accepted }, 45000);
 			emailSentTo = email;
 			$j('#tc_code_row').show();
 			$j('#tc_code').val('').focus();
-			loginMsg('ok', '验证码已发送至 ' + email + '，' + Math.round((r.expiresIn || 600) / 60) + ' 分钟内有效');
+			loginMsg('ok', tr('验证码已发送至 ') + email + tr('，') + Math.round((r.expiresIn || 600) / 60) + tr(' 分钟内有效'));
 			resendLeft = 60;
 			resendTick();
 		} catch (e) {
-			setBusy('#tc_send', false, '发送验证码');
+			setBusy('#tc_send', false, tr('发送验证码'));
 			loginMsg('err', e.message || String(e));
 		}
 	}
 	async function emailLogin() {
-		if (!emailSentTo) { loginMsg('err', '请先发送验证码'); return; }
+		if (!emailSentTo) { loginMsg('err', tr('请先发送验证码')); return; }
 		var code = String($j('#tc_code').val() || '').trim();
-		var err = termsErr() || (code.length < 4 ? '请输入邮件中的验证码' : '');
+		var err = termsErr() || (code.length < 4 ? tr('请输入邮件中的验证码') : '');
 		if (err) { loginMsg('err', err); return; }
-		setBusy('#tc_login_btn', true, '登录中…');
+		setBusy('#tc_login_btn', true, tr('登录中…'));
 		loginMsg('', '');
 		try {
 			var st = await rpc('login-email-verify', { email: emailSentTo, code: code, acceptTerms: accepted }, 45000);
 			resetLogin();
-			toast('ok', '登录成功');
+			toast('ok', tr('登录成功'));
 			adopt(st);
 		} catch (e) {
-			setBusy('#tc_login_btn', false, '登录并激活');
+			setBusy('#tc_login_btn', false, tr('登录并激活'));
 			loginMsg('err', e.message || String(e));
 		}
 	}
 	async function deviceStart() {
 		var err = termsErr();
 		if (err) { loginMsg('err', err); return; }
-		setBusy('#tc_devstart', true, '请稍候…');
+		setBusy('#tc_devstart', true, tr('请稍候…'));
 		loginMsg('', '');
 		try {
 			var r = await rpc('login-device-start', { acceptTerms: accepted }, 45000);
 			device = { deviceCode: r.deviceCode, userCode: r.userCode, verificationUrl: r.verificationUrl, interval: r.interval || 5, deadline: Date.now() + (r.expiresIn || 600) * 1000 };
-			setBusy('#tc_devstart', true, '等待完成登录…');
+			setBusy('#tc_devstart', true, tr('等待完成登录…'));
 			drawDevice(false);
 			clearTimeout(devTimer);
 			devTimer = setTimeout(deviceTick, 1000);
 		} catch (e) {
-			setBusy('#tc_devstart', false, '开始登录');
+			setBusy('#tc_devstart', false, tr('开始登录'));
 			loginMsg('err', e.message || String(e));
 		}
 	}
 	function drawDevice(resume) {
 		var info = $j('#tc_dev_info');
 		if (!info.length || !device) { return; }
-		info.html('<div class="tc-row"><div class="tc-row-l">第一步</div><div class="tc-row-r">' + link(device.verificationUrl, '点此在浏览器打开登录页（或复制到手机）') + '</div></div>' +
-			'<div class="tc-row"><div class="tc-row-l">第二步</div><div class="tc-row-r"><span>输入验证码：</span><span class="tc-code">' + esc(device.userCode) + '</span>' +
-			'<button type="button" class="tc-btn" data-act="copy">复制</button></div></div>' +
-			'<div class="tc-row"><div class="tc-row-l">状态</div><div class="tc-row-r" id="tc_dev_status"><span class="tc-sub"><span class="tc-spin"></span>等待完成登录…</span></div></div>');
+		info.html('<div class="tc-row"><div class="tc-row-l">' + tr('第一步') + '</div><div class="tc-row-r">' + link(device.verificationUrl, tr('点此在浏览器打开登录页（或复制到手机）')) + '</div></div>' +
+			'<div class="tc-row"><div class="tc-row-l">' + tr('第二步') + '</div><div class="tc-row-r"><span>' + tr('输入验证码：') + '</span><span class="tc-code">' + esc(device.userCode) + '</span>' +
+			'<button type="button" class="tc-btn" data-act="copy">' + tr('复制') + '</button></div></div>' +
+			'<div class="tc-row"><div class="tc-row-l">' + tr('状态') + '</div><div class="tc-row-r" id="tc_dev_status"><span class="tc-sub"><span class="tc-spin"></span>' + tr('等待完成登录…') + '</span></div></div>');
 		if (resume) { clearTimeout(devTimer); devTimer = setTimeout(deviceTick, 1000); }
 	}
 	async function deviceTick() {
 		if (!device || uiMode() !== 'guest' || tab !== 'device') { return; }
-		if (Date.now() > device.deadline) { deviceDone('已超时，请重新开始'); return; }
+		if (Date.now() > device.deadline) { deviceDone(tr('已超时，请重新开始')); return; }
 		var r;
 		try {
 			r = await rpc('login-device-poll', { deviceCode: device.deviceCode, acceptTerms: accepted }, 45000);
@@ -937,29 +1141,29 @@ var tailcoopPage = (function () {
 			return;
 		}
 		resetLogin();
-		toast('ok', '登录成功');
+		toast('ok', tr('登录成功'));
 		adopt(r);
 	}
 	function deviceDone(text) {
 		clearTimeout(devTimer);
 		devTimer = null;
 		$j('#tc_dev_status').html('<span class="tc-sub">' + esc(text) + '</span>');
-		setBusy('#tc_devstart', false, '开始登录');
+		setBusy('#tc_devstart', false, tr('开始登录'));
 	}
 	async function tokenActivate() {
 		var token = String($j('#tc_token').val() || '').trim();
 		var order = String($j('#tc_order').val() || '').trim();
-		var err = termsErr() || (!token ? '请输入令牌' : '');
+		var err = termsErr() || (!token ? tr('请输入令牌') : '');
 		if (err) { loginMsg('err', err); return; }
-		setBusy('#tc_activate', true, '激活中…');
+		setBusy('#tc_activate', true, tr('激活中…'));
 		loginMsg('', '');
 		try {
 			var st = await rpc('login-activate', { token: token, order: order, acceptTerms: accepted }, 45000);
 			resetLogin();
-			toast('ok', '激活成功');
+			toast('ok', tr('激活成功'));
 			adopt(st);
 		} catch (e) {
-			setBusy('#tc_activate', false, '激活');
+			setBusy('#tc_activate', false, tr('激活'));
 			loginMsg('err', e.message || String(e));
 		}
 	}
@@ -967,35 +1171,35 @@ var tailcoopPage = (function () {
 	/* ---------- redemption, sign-out ---------- */
 	async function redeem() {
 		var code = String($j('#tc_redeem').val() || '').trim();
-		if (!code) { note('#t_plan_msg', 'err', '请输入激活码'); return; }
-		setBusy('#tc_redeem_btn', true, '兑换中…');
+		if (!code) { note('#t_plan_msg', 'err', tr('请输入激活码')); return; }
+		setBusy('#tc_redeem_btn', true, tr('兑换中…'));
 		note('#t_plan_msg', '', '');
 		try {
 			var r = await rpc('redeem', { code: code }, 45000);
 			// The plan just changed: keep the result for the rebuilt page, then refresh every place that shows the plan (current plan, usage, exit list).
 			// The reminder the service appends after the full stop is carried over as it is (a Chinese full stop, or ". " in English).
-			flash = { kind: r.warn ? 'warn' : 'ok', text: '兑换成功：' + planName(r.planId) + '（' + r.durationDays + ' 天）' + (r.warn ? '。' + r.warn : '') };
+			flash = { kind: r.warn ? 'warn' : 'ok', text: tr('兑换成功：') + planName(r.planId) + tr('（') + r.durationDays + tr(' 天）') + (r.warn ? tr('。') + r.warn : '') };
 			$j('#tc_redeem').val('');
-			setBusy('#tc_redeem_btn', false, '兑换');
+			setBusy('#tc_redeem_btn', false, tr('兑换'));
 			try { adopt(await rpc('status', {}, 30000)); } catch (e) { refresh(true); }
 		} catch (e) {
-			setBusy('#tc_redeem_btn', false, '兑换');
+			setBusy('#tc_redeem_btn', false, tr('兑换'));
 			note('#t_plan_msg', 'err', e.message || String(e));
 		}
 	}
 	async function logout() {
-		if (!window.confirm('确定退出登录？设备凭据将被清除，隧道断开。')) { return; }
-		setBusy('#tc_logout', true, '退出中…');
+		if (!window.confirm(tr('确定退出登录？设备凭据将被清除，隧道断开。'))) { return; }
+		setBusy('#tc_logout', true, tr('退出中…'));
 		try {
 			var st = await rpc('logout', {}, 45000);
 			U = null;
 			P = null;
 			PLAN = {};
-			toast('ok', '已退出登录');
+			toast('ok', tr('已退出登录'));
 			adopt(st);
 		} catch (e) {
-			setBusy('#tc_logout', false, '退出登录');
-			toast('err', '退出失败：' + (e.message || String(e)));
+			setBusy('#tc_logout', false, tr('退出登录'));
+			toast('err', tr('退出失败：') + (e.message || String(e)));
 		}
 	}
 
@@ -1020,7 +1224,7 @@ var tailcoopPage = (function () {
 		} else if (act === 'refreshexits') {
 			refreshExits();
 		} else if (act === 'copy') {
-			if (device) { copyText(device.userCode); toast('ok', '验证码已复制'); }
+			if (device) { copyText(device.userCode); toast('ok', tr('验证码已复制')); }
 		} else if (act === 'send') {
 			sendCode();
 		} else if (act === 'login') {
@@ -1035,7 +1239,7 @@ var tailcoopPage = (function () {
 			logout();
 		} else if (act === 'region') {
 			if (busy) { return; }
-			if (!curStatus().loggedIn) { toast('err', '请先登录 TailCoop 账号'); return; }
+			if (!curStatus().loggedIn) { toast('err', tr('请先登录 TailCoop 账号')); return; }
 			if (el.attr('data-code') === curCode()) { return; }
 			run('region', el.attr('data-code') || '');
 		} else if (act === 'start' || act === 'up' || act === 'down') {
@@ -1043,22 +1247,22 @@ var tailcoopPage = (function () {
 		}
 	}
 	async function refreshExits() {
-		setBusy('#tc_exits', true, '读取中…');
+		setBusy('#tc_exits', true, tr('读取中…'));
 		try {
 			await rpc('regions', {}, 45000); // read the exit list from the service again and write it into the local state
 			adopt(await rpc('status', {}, 30000));
-			toast('ok', '出口列表已刷新');
+			toast('ok', tr('出口列表已刷新'));
 		} catch (e) {
 			toast('err', e.message || String(e));
 		}
-		setBusy('#tc_exits', false, '刷新');
+		setBusy('#tc_exits', false, tr('刷新'));
 	}
 	// run: connect / disconnect / switch exit / start the service. While waiting, the button itself says what it is doing; the rpc "up" and "region"
 	// return only once the tunnel is up (or has failed), hence the 60-second timeout.
 	async function run(act, code) {
 		busy = true;
 		var main = $j('#t_main');
-		var pending = { start: '启动中…', up: '正在连接…', down: '正在断开…', region: '正在切换…' }[act];
+		var pending = { start: tr('启动中…'), up: tr('正在连接…'), down: tr('正在断开…'), region: tr('正在切换…') }[act];
 		var held = $j('#tc').find('#t_main, .tc-tile, [data-act="start"]');
 		held.prop('disabled', true);
 		if (pending && main.length) { main.data('pending', true).text(pending); }
@@ -1066,15 +1270,15 @@ var tailcoopPage = (function () {
 		try {
 			var r = (act === 'start') ? await rpc('start', {}, 30000) : await rpc(act, code ? { code: code } : {}, 60000);
 			if (act === 'start') {
-				toast('ok', '后台服务已启动');
+				toast('ok', tr('后台服务已启动'));
 			} else if (r && r.ok === false) {
-				toast('err', r.error || '操作失败');
+				toast('err', r.error || tr('操作失败'));
 			} else if (act === 'region') {
-				toast('ok', '出口已切换');
+				toast('ok', tr('出口已切换'));
 			} else if (act === 'up') {
-				toast('ok', (r && r.tunnel && r.tunnel.state === 'connected') ? '已连接' : '正在连接…');
+				toast('ok', (r && r.tunnel && r.tunnel.state === 'connected') ? tr('已连接') : tr('正在连接…'));
 			} else if (act === 'down') {
-				toast('ok', '已断开');
+				toast('ok', tr('已断开'));
 			}
 			if (act !== 'start' && r && r.ok !== false && r.tunnel) { adopt(r); } else { await refresh(true); }
 		} catch (e) {
@@ -1117,8 +1321,8 @@ window.menu_hook = tailcoopPage.menu_hook;
 									<div style="margin:30px 0 10px 5px;" class="splitLine"></div>
 									<div class="tc" id="tc">
 										<div id="tc_msg" class="tc-msg"></div>
-										<div id="tc_body"><div class="tc-card"><span class="tc-spin"></span>正在读取 TailCoop 状态…</div></div>
-										<div class="tc-foot"><span>TailCoop 路由器客户端</span><span>登录、连接、套餐与诊断都在本页完成；数据来自本机守护进程，状态每几秒自动刷新。</span></div>
+										<div id="tc_body"><div class="tc-card"><span class="tc-spin"></span><span data-tc="正在读取 TailCoop 状态…">正在读取 TailCoop 状态…</span></div></div>
+										<div class="tc-foot"><span data-tc="TailCoop 路由器客户端">TailCoop 路由器客户端</span><span data-tc="登录、连接、套餐与诊断都在本页完成；数据来自本机守护进程，状态每几秒自动刷新。">登录、连接、套餐与诊断都在本页完成；数据来自本机守护进程，状态每几秒自动刷新。</span></div>
 									</div>
 								</td>
 							</tr>

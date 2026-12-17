@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # TailCoop generic rpc proxy: the software center page calls it once per command to hand one
 # rpc to the daemon's CLI.
-# Invoked by the router's /_api/: $1 request id, $2 rpc command, $3 base64(JSON argument, optional).
+# Invoked by the router's /_api/: $1 request id, $2 rpc command, $3 base64(JSON argument, optional),
+# $4 the language of the page (optional): "en" is English, anything else is Chinese.
 #
 # Why the argument is base64: httpdb splices the script name and params into one command line
 # that /bin/sh executes, so an argument holding quotes, spaces or $ is torn apart by the shell
@@ -38,6 +39,25 @@ b64d() {
 }
 
 CMD=$2
+# The language of the page ($4): the daemon is told the same one inside the rpc argument (the page puts
+# it there) and words its answer in it; what this script says on its own behalf follows $4, so that an
+# English page never shows one of these failures in Chinese.
+case "$4" in
+en)
+	BUSY='{"ok":false,"error":"The backend is busy, please try again shortly"}'
+	NOANSWER='{"ok":false,"error":"The backend did not answer and was stopped, please try again later"}'
+	CRASHED='{"ok":false,"error":"The action failed: the backend could not run (possibly out of memory), please try again later"}'
+	NOTINSTALLED='{"ok":false,"error":"The program is not installed"}'
+	UNKNOWN='{"ok":false,"error":"Unknown action"}'
+	;;
+*)
+	BUSY='{"ok":false,"error":"后台正忙，请稍后再试"}'
+	NOANSWER='{"ok":false,"error":"后台程序没有响应，已中止，请稍后重试"}'
+	CRASHED='{"ok":false,"error":"操作失败：后台程序没能运行（可能是内存不足），请稍后重试"}'
+	NOTINSTALLED='{"ok":false,"error":"程序未安装"}'
+	UNKNOWN='{"ok":false,"error":"未知操作"}'
+	;;
+esac
 # Only one tailcoop command runs at a time. On a small-memory Merlin router (RT-AX58U: 512 MB,
 # the kernel forbids memory overcommit) one rpc process takes about 40 MB; two at once and one
 # of them runs out of memory, printing nothing before it exits.
@@ -112,9 +132,9 @@ ask() {
 		unlock
 		;;
 	2) run_limited "$LIMIT" "$@"; r=$? ;; # no room for the lock on this machine: run all the same
-	*) OUT='{"ok":false,"error":"后台正忙，请稍后再试"}'; return 0 ;;
+	*) OUT=$BUSY; return 0 ;;
 	esac
-	[ "$r" = 124 ] && OUT='{"ok":false,"error":"后台程序没有响应，已中止，请稍后重试"}'
+	[ "$r" = 124 ] && OUT=$NOANSWER
 	[ -n "$OUT" ] || OUT=$(tr -d '\n' <"$WORK/out" 2>/dev/null)
 	[ -n "$OUT" ] || OUT=$CRASHED
 	rm -rf "$WORK"
@@ -142,7 +162,7 @@ start)
 	exit 0
 	;;
 *)
-	respond "$1" "$(json_str '{"ok":false,"error":"未知操作"}')"
+	respond "$1" "$(json_str "$UNKNOWN")"
 	exit 0
 	;;
 esac
@@ -152,9 +172,8 @@ ARG=""
 [ -n "$ARG" ] || ARG='{}'
 OUT=""
 if [ -x "$TC" ]; then
-	CRASHED='{"ok":false,"error":"操作失败：后台程序没能运行（可能是内存不足），请稍后重试"}'
 	ask "$TC" rpc "$CMD" "$ARG"
 else
-	OUT='{"ok":false,"error":"程序未安装"}'
+	OUT=$NOTINSTALLED
 fi
 respond "$1" "$(json_str "$OUT")"
